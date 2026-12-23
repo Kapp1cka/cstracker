@@ -87,7 +87,9 @@ fn scan_a_folder_find_a_mistake_and_delete_the_match() {
     wait_for(&mut app, "Round by round");
     click(&mut app, "Mistakes");
     wait_for(&mut app, "Killed by");
-    app.get_all_by_label("Copy jump").next().unwrap().click();
+    click(&mut app, "In CS2");
+    // One step only, the next one would forget what was copied.
+    app.get_by_label("Copy jump").click();
     app.step();
     let copied = app
         .output()

@@ -1,8 +1,8 @@
-use std::sync::Arc;
+use std::{env, fs, path::Path, sync::Arc};
 
 use eframe::egui::{
-    Align2, Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Frame,
-    Margin, Rect, Response, RichText, Stroke, TextStyle, Theme, Ui, Visuals, vec2,
+    Align2, Button, Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId,
+    Frame, Margin, Rect, Response, RichText, Stroke, TextStyle, Theme, Ui, Visuals, vec2,
 };
 
 use crate::model::Side;
@@ -34,7 +34,24 @@ pub fn bold(size: f32) -> FontId {
 pub fn apply(ctx: &Context) {
     // Poppins by Indian Type Foundry, SIL Open Font License.
     let mut fonts = FontDefinitions::default();
-    let fallback = fonts.families[&FontFamily::Proportional].clone();
+    // Player names use letters and symbols from everywhere. Windows has them all:
+    // Cyrillic and Greek, symbols, Chinese and Japanese, Korean.
+    let folder = env::var_os("WINDIR").map(|dir| Path::new(&dir).join("Fonts"));
+    let mut fallback = Vec::new();
+    for file in [
+        "segoeuib.ttf",
+        "segoeui.ttf",
+        "seguisym.ttf",
+        "msyh.ttc",
+        "malgun.ttf",
+    ] {
+        if let Some(Ok(data)) = folder.as_ref().map(|dir| fs::read(dir.join(file))) {
+            let data = Arc::new(FontData::from_owned(data));
+            fonts.font_data.insert(file.to_owned(), data);
+            fallback.push(file.to_owned());
+        }
+    }
+    fallback.extend(fonts.families[&FontFamily::Proportional].clone());
     for (name, family, data) in [
         (
             "medium",
@@ -49,7 +66,10 @@ pub fn apply(ctx: &Context) {
     ] {
         let data = Arc::new(FontData::from_static(data));
         fonts.font_data.insert(name.to_owned(), data);
-        let order = [vec![name.to_owned()], fallback.clone()].concat();
+        let mut order = [vec![name.to_owned()], fallback.clone()].concat();
+        if name != "bold" {
+            order.retain(|file| file != "segoeuib.ttf");
+        }
         fonts.families.insert(family, order);
     }
     ctx.set_fonts(fonts);
@@ -157,6 +177,11 @@ pub fn card<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
         .inner;
     ui.add_space(12.0);
     result
+}
+
+/// The button that most people came for.
+pub fn primary(text: &str) -> Button<'_> {
+    Button::new(RichText::new(text).font(bold(13.5))).fill(ACCENT.gamma_multiply(0.75))
 }
 
 /// A small label on a tinted background.

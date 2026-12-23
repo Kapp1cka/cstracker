@@ -4,7 +4,8 @@ use eframe::egui::{ScrollArea, Ui};
 use egui_plot::{GridMark, HoverPosition, Line, PlotPoints, Points};
 
 use super::{
-    detail::{COUNTER_STRAFE, CROSSHAIR, TTD, Unit, bar_plot, judge, share},
+    charts::bar_plot,
+    stats::{COUNTER_STRAFE, CROSSHAIR, TTD, Unit, judge, share},
     style::{self, muted},
     text::{age, map_name},
 };

@@ -1,8 +1,8 @@
 //! Lists of highlights.
 
 use eframe::egui::{
-    Align, Align2, Button, Checkbox, DragValue, Frame, Layout, Margin, RichText, Sense,
-    TextWrapMode, Ui, WidgetInfo, accesskit::Role, vec2,
+    Align, Align2, Checkbox, DragValue, Frame, Layout, Margin, Sense, TextWrapMode, Ui, WidgetInfo,
+    accesskit::Role, vec2,
 };
 use serde::{Deserialize, Serialize};
 
@@ -122,9 +122,11 @@ pub fn list(
                         ui.label(muted(&format!("{line}, {}", facts(m, h))));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let button = Button::new(RichText::new("Watch").font(style::bold(13.5)))
-                            .fill(style::ACCENT.gamma_multiply(0.75));
-                        if ui.add(button).on_hover_text("In the 2D replay").clicked() {
+                        if ui
+                            .add(style::primary("Watch"))
+                            .on_hover_text("In the 2D replay")
+                            .clicked()
+                        {
                             watch = Some(i);
                         }
                         let ticks: i32 = times.parts(m, h).iter().map(|[a, b]| b - a).sum();

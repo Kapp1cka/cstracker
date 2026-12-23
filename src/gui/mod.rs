@@ -1,3 +1,4 @@
+mod charts;
 mod clips;
 mod detail;
 mod heatmap;
@@ -6,6 +7,7 @@ mod live;
 mod player;
 mod progress;
 mod radar;
+mod stats;
 mod style;
 mod table;
 pub(crate) mod text;
