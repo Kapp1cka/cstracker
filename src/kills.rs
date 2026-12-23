@@ -45,6 +45,9 @@ pub fn kills(
             tick: k.tick,
             killer: k.attacker_steamid,
             killer_side: side(&k.attacker_side),
+            assister: k
+                .assister_steamid
+                .filter(|_| side(&k.assister_side) != Some(victim_side)),
             victim,
             victim_side,
             weapon: k.weapon.clone(),

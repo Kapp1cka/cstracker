@@ -14,6 +14,7 @@ use super::{
     clips::{self, ClipTimes},
     heatmap::Heatmap,
     player::Player,
+    profile::pick_rank,
     radar::{Picture, Pictures},
     stats::{
         ACCURACY, AIM, AIM_SCORE, COUNTER_STRAFE, CROSSHAIR, IMPACT, TRADE_KILLS, TTD, UTILITY,
@@ -26,15 +27,15 @@ use super::{
     worker::Job,
 };
 use crate::{
-    model::{Cause, Impact, Kill, Match, PlayerStats, Ratio, Side},
-    rating,
+    model::{Cause, Kill, Match, PlayerStats, Ratio, Side},
+    rating::{self, Rank},
     replay::Replay,
     store::Saved,
     win_chance::knows_map,
     zones::place_name,
 };
 use mistakes::Moments;
-use overview::{Tile, tile_row};
+pub use overview::{Tile, tile_row};
 
 /// Jumps land this long before the moment itself.
 const JUMP_SECS: f32 = 20.0;
@@ -76,6 +77,8 @@ pub enum Action {
 #[derive(Default)]
 pub struct Detail {
     tab: Tab,
+    /// Aim stats are compared with its average player.
+    pub rank: Rank,
     player: Option<u64>,
     rifle: String,
     moments: Moments,
@@ -313,27 +316,42 @@ impl Detail {
             return;
         };
         let everyone = || m.players().filter_map(|p| p.aim.as_ref());
-        let ours = rating::aim(m, player);
-        let average = mean(m.players().filter_map(|p| rating::aim(m, p)));
-        let mut tiles = vec![score_tile("Aim score", AIM_SCORE, ours, average)];
-        tiles.extend(rating::ranks().map(|(name, score)| Tile {
-            name,
+        let ours = Some(rating::aim(&aim.total));
+        let average = mean(everyone().map(|a| rating::aim(&a.total)));
+        let mut tiles = vec![Tile {
+            color: judge(ours, Some(self.rank.aim_score()), Some(true)),
+            ..score_tile("Aim score", AIM_SCORE, ours, average)
+        }];
+        tiles.extend(Rank::ALL.map(|rank| Tile {
+            name: rank.name(),
             hint: "Aim score of an average player of this rank, from Leetify's numbers",
-            value: Unit::Score.show(Some(score)),
+            value: Unit::Score.show(Some(rank.aim_score())),
             below: "average".to_owned(),
-            color: style::MUTED,
+            color: if rank == self.rank {
+                style::TEXT
+            } else {
+                style::MUTED
+            },
         }));
         tile_row(ui, &tiles);
         ui.add_space(12.0);
+        ui.horizontal(|ui| pick_rank(ui, &mut self.rank));
         let rows: Vec<Row> = AIM
             .iter()
-            .map(|stat| {
-                let average = mean(everyone().filter_map(|a| (stat.get)(&a.total).0));
-                let sides = [&aim.total, &aim.t, &aim.ct].map(|s| stat.cell(s, average));
-                stat.row(sides, average)
+            .zip(self.rank.aim())
+            .map(|(stat, rank)| {
+                let mean = mean(everyone().filter_map(|a| (stat.get)(&a.total).0));
+                let everyone = Cell {
+                    color: style::MUTED,
+                    ..Cell::plain(stat.unit.show(mean))
+                };
+                let [total, t, ct] =
+                    [&aim.total, &aim.t, &aim.ct].map(|s| stat.cell(s, Some(rank)));
+                stat.row([total, t, ct, everyone], Some(rank))
             })
             .collect();
-        stat_table(ui, "Aim", &["Match", "As T", "As CT", "Everyone"], &rows);
+        let columns = ["Match", "As T", "As CT", "Everyone", "Rank"];
+        stat_table(ui, "Aim", &columns, &rows);
         ui.add_space(6.0);
 
         let mut rifles: Vec<&String> = aim.spray.keys().collect();

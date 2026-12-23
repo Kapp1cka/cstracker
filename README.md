@@ -27,9 +27,9 @@ You need 64-bit Windows 10 or 11. It opens demos from Premier, Competitive, Wing
 
 ![2D replay](docs/replay.png)
 
-**Progress.** Aim and utility scores, crosshair placement, time to damage, counter-strafing and opening duels over your last 20 matches. Wingman and 5v5 are kept apart.
+**Profile.** Your averages over all matches, and your aim next to the average player of each rank. It also shows your clutches, what differs between wins and losses, the places where you keep dying, and charts of your last 20 matches. Wingman and 5v5 are kept apart.
 
-![Progress over matches](docs/progress.png)
+![Your aim on the rank ladder](docs/profile.png)
 
 **Maps.** Where you die and where you get kills, over many matches.
 
@@ -46,10 +46,11 @@ There is more:
 
 | Number | Meaning |
 |---|---|
-| Aim score | All six aim stats in one number from 0 to 100. 50 is the average player on Leetify, and FACEIT level 10 averages about 71. Crosshair placement, time to damage and counter-strafing count one and a half times |
+| Aim score | All six aim stats in one number from 0 to 100. 50 is the average player on Leetify, and FACEIT level 10 averages about 72. Crosshair placement, time to damage and counter-strafing count one and a half times |
 | Utility score | How well your flashes, HE grenades and molotovs worked, from 0 to 100. Unused grenades and how many you threw count half |
 | Impact | How much you changed your team's chance to win, on average per round |
 | Trade kills | Teammates who died a short walk from you and whose killer you killed within 5 seconds |
+| KAST | Rounds where you got a kill or an assist, survived, or were traded |
 | Crosshair placement | How far you turned between seeing an enemy and hitting them |
 | Time to damage | Time from seeing an enemy to hitting them |
 | Counter-strafing | Rifle shots fired while almost standing still |
@@ -59,7 +60,7 @@ Hover over a number in the app for more.
 ## Good to know
 
 - Impact was learned from 5v5 matches, so it is a rough guess in Wingman.
-- The aim score compares you with averages that [Leetify](https://leetify.com) shows on public profiles. The utility score compares you with a few of the author's matches, so take it as a rough guide.
+- Aim stats are compared with averages that [Leetify](https://leetify.com) shows on public profiles, for the rank you pick. The utility score compares you with a few of the author's matches, so take it as a rough guide.
 - Both scores were made for 5v5, so they are less exact in Wingman.
 - Aim stats need the walls of the map. They are missing on workshop maps.
 - Valve keeps match demos for about a month. Older ones cannot be downloaded.

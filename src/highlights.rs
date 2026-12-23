@@ -190,6 +190,7 @@ mod tests {
             tick,
             killer: Some(killer),
             killer_side: Some(side(killer)),
+            assister: None,
             victim,
             victim_side: side(victim),
             weapon: "ak47".into(),

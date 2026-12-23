@@ -5,7 +5,7 @@ use super::*;
 impl Detail {
     pub(super) fn overview(&mut self, ui: &mut Ui, m: &Match, player: &PlayerStats) {
         let id = player.steam_id;
-        tiles(ui, m, player);
+        tiles(ui, m, player, self.rank);
         ui.add_space(12.0);
         let title = format!("Rounds of {}", player.name);
         if let Some(tick) = style::card(ui, &title, |ui| round_strip(ui, m, id)) {
@@ -32,7 +32,8 @@ impl Detail {
                     let cells = values.map(|(i, (value, text))| {
                         let column = everyone.iter().filter_map(|v| v[i].0);
                         let most = column.clone().fold(0.0, f32::max);
-                        let color = judge(value, mean(column), OVERVIEW[i].2);
+                        let average = rank_average(self.rank, i).or(mean(column));
+                        let color = judge(value, average, OVERVIEW[i].2);
                         let bar = match value {
                             Some(v) if v > 0.0 && most > 0.0 => v / most,
                             _ => 0.0,
@@ -67,10 +68,11 @@ impl Detail {
                 self.player = Some(players[i].steam_id);
             }
         }
-        ui.label(muted(
-            "Green is better and red is worse than the average of everyone in the match, \
-             by a tenth or more.",
-        ));
+        ui.label(muted(&format!(
+            "Green is better and red is worse by a tenth or more. Aim stats are compared with \
+             the average {} player, the rest with everyone in the match.",
+            self.rank.name()
+        )));
     }
 }
 
@@ -95,6 +97,15 @@ const OVERVIEW: [(&str, &str, Option<bool>); 13] = [
     ("Trade kills", TRADE_KILLS, None),
 ];
 
+/// What a rank averages in the aim columns of `OVERVIEW`. The others are not known.
+fn rank_average(rank: Rank, column: usize) -> Option<f32> {
+    match column {
+        5 => Some(rank.aim_score()),
+        7..=10 => Some(rank.aim()[column - 7]),
+        _ => None,
+    }
+}
+
 /// The number to compare and how it reads, for each column of `OVERVIEW`.
 fn overview_values(m: &Match, p: &PlayerStats) -> [(Option<f32>, String); 13] {
     let aim = p.aim.as_ref().map(|a| &a.total);
@@ -107,7 +118,7 @@ fn overview_values(m: &Match, p: &PlayerStats) -> [(Option<f32>, String); 13] {
         count(p.assists),
         (Some(p.adr), format!("{:.1}", p.adr)),
         show(Unit::Points, m.points_per_round(p.steam_id, None, None)),
-        show(Unit::Score, rating::aim(m, p)),
+        show(Unit::Score, aim.map(rating::aim)),
         show(Unit::Score, Some(rating::utility(m, p).0)),
         show(Unit::Degrees, aim.and_then(|a| a.crosshair_deg)),
         show(Unit::Ms, aim.and_then(|a| a.ttd_ms)),
@@ -127,7 +138,7 @@ pub struct Tile {
 }
 
 /// The most important numbers of one player.
-fn tiles(ui: &mut Ui, m: &Match, player: &PlayerStats) {
+fn tiles(ui: &mut Ui, m: &Match, player: &PlayerStats, rank: Rank) {
     const SHOWN: [usize; 4] = [3, 4, 5, 6];
     let values = overview_values(m, player);
     let everyone: Vec<_> = m.players().map(|p| overview_values(m, p)).collect();
@@ -143,7 +154,9 @@ fn tiles(ui: &mut Ui, m: &Match, player: &PlayerStats) {
     }];
     for i in SHOWN {
         let (name, hint, higher) = OVERVIEW[i];
-        let average = mean(everyone.iter().filter_map(|v| v[i].0));
+        let ranked = rank_average(rank, i);
+        let average = ranked.or(mean(everyone.iter().filter_map(|v| v[i].0)));
+        let who = ranked.map_or("everyone", |_| rank.short());
         let unit = match name {
             "Impact" => Unit::Points,
             "Aim" | "Utility" => Unit::Score,
@@ -153,7 +166,7 @@ fn tiles(ui: &mut Ui, m: &Match, player: &PlayerStats) {
             name,
             hint,
             value: values[i].1.clone(),
-            below: format!("everyone {}", unit.show(average)),
+            below: format!("{who} {}", unit.show(average)),
             color: judge(values[i].0, average, higher),
         });
     }

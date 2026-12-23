@@ -132,7 +132,10 @@ fn scan_a_folder_find_a_mistake_and_delete_the_match() {
     wait_for(&mut app, "Nothing recorded yet");
     click(&mut app, "Live clips");
     wait_for(&mut app, "Nothing saved yet");
-    click(&mut app, "Progress");
+    click(&mut app, "Profile");
+    wait_for(&mut app, "Aim score: ");
+    wait_for(&mut app, "1 against ");
+    wait_for(&mut app, "Nothing repeats itself yet");
     wait_for(&mut app, "not enough matches to compare yet");
     click(&mut app, "Maps");
     wait_for(&mut app, "17 deaths");

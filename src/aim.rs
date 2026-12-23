@@ -12,7 +12,7 @@ const LOST_SIGHT_TICKS: i32 = 32;
 /// Longer gaps between shots start a new spray.
 const SPRAY_GAP_TICKS: i32 = 16;
 /// Slower reactions are held angles, not duels. Same limit as Leetify.
-pub const MAX_TTD_MS: f32 = 1000.0;
+const MAX_TTD_MS: f32 = 1000.0;
 /// Shots above this share of the weapon's top speed are inaccurate.
 const ACCURATE_SPEED: f32 = 0.34;
 
@@ -194,11 +194,14 @@ fn summarize(id: u64, side: Option<Side>, shots: &[AimShot], duels: &[Duel]) -> 
         duels
             .iter()
             .filter(|d| d.attacker == id && side.is_none_or(|side| d.attacker_side == side))
+            .filter(|d| d.ttd_ms < MAX_TTD_MS)
     };
     let spotted = || shots().filter(|s| s.spotted);
     SideAim {
-        crosshair_deg: median(duels().map(|d| d.crosshair_deg)),
-        ttd_ms: median(duels().map(|d| d.ttd_ms).filter(|&ms| ms < MAX_TTD_MS)),
+        duels: duels().count() as u32,
+        // Averages, because only those match the numbers on Leetify.
+        crosshair_deg: mean(duels().map(|d| d.crosshair_deg)),
+        ttd_ms: mean(duels().map(|d| d.ttd_ms)),
         counter_strafe: ratio(shots().filter_map(|s| s.steady)),
         accuracy: ratio(spotted().map(|s| s.hit)),
         head_accuracy: ratio(
@@ -273,15 +276,9 @@ fn ratio(outcomes: impl Iterator<Item = bool>) -> Ratio {
     ratio
 }
 
-fn median(values: impl Iterator<Item = f32>) -> Option<f32> {
-    let mut values: Vec<f32> = values.collect();
-    values.sort_by(f32::total_cmp);
-    let middle = values.len() / 2;
-    match values.len() {
-        0 => None,
-        n if n % 2 == 1 => Some(values[middle]),
-        _ => Some((values[middle - 1] + values[middle]) / 2.0),
-    }
+fn mean(values: impl Iterator<Item = f32>) -> Option<f32> {
+    let values: Vec<f32> = values.collect();
+    (!values.is_empty()).then(|| values.iter().sum::<f32>() / values.len() as f32)
 }
 
 #[cfg(test)]

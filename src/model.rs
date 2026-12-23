@@ -81,7 +81,17 @@ impl Match {
         shares.map(|i| i.points).sum()
     }
 
-    /// The same as an average per round, optionally for one side only.
+    /// Win chance the victim's team lost with a death, below zero.
+    pub fn cost(&self, k: &Kill) -> Option<f32> {
+        let fights = |i: &&Impact| matches!(i.cause, Cause::Fight | Cause::Trade);
+        let at_death = self
+            .impacts
+            .iter()
+            .filter(|i| i.tick == k.tick && i.player == k.victim && i.points < 0.0);
+        at_death.filter(fights).map(|i| i.points).reduce(f32::min)
+    }
+
+    /// `points_in` as an average per round, optionally for one side only.
     pub fn points_per_round(
         &self,
         player: u64,
@@ -161,7 +171,10 @@ pub struct AimStats {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SideAim {
-    /// How far the view turned between spotting an enemy and hitting them.
+    /// Enemies hit within a second of spotting them.
+    pub duels: u32,
+    /// How far the view turned between spotting an enemy and hitting them. Like
+    /// `ttd_ms` the average of `duels`.
     pub crosshair_deg: Option<f32>,
     pub ttd_ms: Option<f32>,
     pub counter_strafe: Ratio,
@@ -221,6 +234,7 @@ pub struct Kill {
     /// Can be a teammate or the victim. Missing when nobody caused the death.
     pub killer: Option<u64>,
     pub killer_side: Option<Side>,
+    pub assister: Option<u64>,
     pub victim: u64,
     pub victim_side: Side,
     pub weapon: String,

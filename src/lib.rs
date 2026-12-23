@@ -1,5 +1,6 @@
 mod aim;
 pub mod analysis;
+mod career;
 pub mod gui;
 pub mod highlights;
 mod impact;

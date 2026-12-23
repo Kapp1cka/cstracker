@@ -62,7 +62,7 @@ impl Detail {
         ui.add_space(4.0);
 
         let wanted = m.kills.iter().filter(|k| self.moments.include(k, id));
-        let mut found: Vec<(&Kill, Option<f32>)> = wanted.map(|k| (k, cost(m, k))).collect();
+        let mut found: Vec<(&Kill, Option<f32>)> = wanted.map(|k| (k, m.cost(k))).collect();
         found.sort_by(|a, b| a.1.unwrap_or(0.0).total_cmp(&b.1.unwrap_or(0.0)));
         if found.is_empty() {
             ui.label("Nothing to show.");
@@ -192,16 +192,6 @@ fn trade_tiles(ui: &mut Ui, m: &Match, player: &PlayerStats) {
 }
 
 const COST: &str = "How much the death lowered the team's chance to win the round.";
-
-/// Win chance the victim's team lost with this death.
-fn cost(m: &Match, k: &Kill) -> Option<f32> {
-    let fights = |i: &&Impact| matches!(i.cause, Cause::Fight | Cause::Trade) && i.points < 0.0;
-    let at_death = m
-        .impacts
-        .iter()
-        .filter(|i| i.tick == k.tick && i.player == k.victim);
-    at_death.filter(fights).map(|i| i.points).reduce(f32::min)
-}
 
 fn missed_trade(k: &Kill, id: u64) -> bool {
     k.traded_by.is_none() && k.could_trade.contains(&id)

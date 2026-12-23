@@ -5,6 +5,7 @@ mod heatmap;
 mod import;
 mod live;
 mod player;
+mod profile;
 mod progress;
 mod radar;
 mod stats;
@@ -31,6 +32,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     live::{Live, LiveMatch, LiveSettings},
     model::Highlight,
+    rating::Rank,
     steam::{Steam, SteamMatch},
     store::{Saved, Store},
     video::{Studio, VideoSettings},
@@ -50,6 +52,8 @@ use worker::{Event, Job};
 struct Settings {
     /// Steam ID of the player to show first.
     me: Option<u64>,
+    /// Aim stats are compared with its average player.
+    rank: Rank,
     /// Folder that is searched for new demos.
     folder: String,
     /// Import played matches from Steam by itself.
@@ -84,7 +88,7 @@ enum Page {
     Matches,
     /// The selected match.
     Match,
-    Progress,
+    Profile,
     Highlights,
     Maps,
     Videos,
@@ -116,7 +120,7 @@ pub struct App {
     /// How many of the last matches to look at.
     last: usize,
     heatmap: Heatmap,
-    /// Whether to show progress in Wingman, until then the mode played last.
+    /// Whether to show the profile for Wingman, until then the mode played last.
     wingman: Option<bool>,
     /// Where Steam matches are downloaded, and the matches. `None` until Steam
     /// answers.
@@ -330,7 +334,7 @@ impl App {
                 match self.page {
                     Page::Matches => self.matches_page(ui),
                     Page::Match => self.match_page(ui),
-                    Page::Progress => self.progress_page(ui),
+                    Page::Profile => self.profile_page(ui),
                     Page::Highlights => self.highlights_page(ui),
                     Page::Maps => self.maps_page(ui),
                     Page::Videos => self.videos_page(ui),
@@ -351,7 +355,7 @@ impl App {
         ui.spacing_mut().item_spacing.y = 4.0;
         for (page, name) in [
             (Page::Matches, "Matches"),
-            (Page::Progress, "Progress"),
+            (Page::Profile, "Profile"),
             (Page::Highlights, "Highlights"),
             (Page::Maps, "Maps"),
             (Page::Videos, "Videos"),
@@ -423,6 +427,7 @@ impl App {
             self.page = Page::Matches;
             return;
         };
+        self.detail.rank = self.settings.rank;
         let times = &mut self.settings.clip;
         let (chosen, pictures) = (&mut self.chosen, &mut self.pictures);
         match self.detail.show(ui, saved, me, times, chosen, pictures) {
@@ -430,6 +435,7 @@ impl App {
             Some(Action::SetMe(id)) => self.settings.me = Some(id),
             None => {}
         }
+        self.settings.rank = self.detail.rank;
     }
 
     fn highlights_page(&mut self, ui: &mut Ui) {
@@ -464,8 +470,8 @@ impl App {
         }
     }
 
-    fn progress_page(&mut self, ui: &mut Ui) {
-        ui.label(style::heading("Progress", 24.0));
+    fn profile_page(&mut self, ui: &mut Ui) {
+        ui.label(style::heading("Profile", 24.0));
         let Some(me) = self.me() else {
             ui.label(PICK_YOURSELF);
             return;
@@ -478,24 +484,33 @@ impl App {
             .partition(|m| m.result.is_wingman());
         let newest = self.matches.iter().find(mine);
         let Some(newest) = newest.map(|m| m.result.is_wingman()) else {
-            ui.label("Your aim and opening duels from match to match show up here.");
+            ui.label("Your averages from all matches show up here.");
             return;
         };
         // Numbers from two against two are no measure for full teams.
         let mut wingman = self.wingman.unwrap_or(newest);
         if small.is_empty() || full.is_empty() {
             wingman = newest;
-        } else {
-            ui.horizontal(|ui| {
+        }
+        ui.horizontal(|ui| {
+            if !small.is_empty() && !full.is_empty() {
                 for (mode, name, games) in [(true, "Wingman", &small), (false, "5v5", &full)] {
                     let text = format!("{name} ({})", games.len());
                     if ui.selectable_label(wingman == mode, text).clicked() {
+                        wingman = mode;
                         self.wingman = Some(mode);
                     }
                 }
-            });
+                ui.add_space(12.0);
+            }
+            profile::pick_rank(ui, &mut self.settings.rank);
+        });
+        ui.add_space(8.0);
+        let games = if wingman { &small } else { &full };
+        let watch = profile::show(ui, games, me, self.settings.rank);
+        if let Some((id, tick)) = watch.map(|(game, tick)| (games[game].id.clone(), tick)) {
+            self.watch(&id, tick);
         }
-        progress::show(ui, if wingman { &small } else { &full }, me);
     }
 
     fn maps_page(&mut self, ui: &mut Ui) {
@@ -557,12 +572,16 @@ impl App {
             .auto_shrink(false)
             .show(ui, |ui| self.heatmap.show(ui, &games, me, picture, height))
             .inner;
-        if let Some((game, tick)) = watch {
-            let id = games[game].id.clone();
-            self.open(&id);
-            if let Some(saved) = self.matches.iter().find(|m| m.id == id) {
-                self.detail.watch(&saved.result, tick);
-            }
+        if let Some((id, tick)) = watch.map(|(game, tick)| (games[game].id.clone(), tick)) {
+            self.watch(&id, tick);
+        }
+    }
+
+    /// Open a match in the 2D replay.
+    fn watch(&mut self, id: &str, tick: i32) {
+        self.open(id);
+        if let Some(saved) = self.matches.iter().find(|m| m.id == id) {
+            self.detail.watch(&saved.result, tick);
         }
     }
 

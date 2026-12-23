@@ -18,7 +18,7 @@ use crate::{
 
 const AWPY_VERSION: &str = "3.7.0";
 /// Raise whenever `Match` or any metric changes, so saved results are recomputed.
-const ANALYSIS_VERSION: u32 = 10;
+const ANALYSIS_VERSION: u32 = 11;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Saved {

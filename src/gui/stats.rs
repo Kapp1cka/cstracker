@@ -102,6 +102,7 @@ pub fn stat_table(ui: &mut Ui, title: &str, columns: &[&'static str], rows: &[Ro
             hint: match name {
                 "Everyone" => "Average of all players in the match",
                 "Match" => "All rounds",
+                "Rank" => "Average player of the rank you compare with, from Leetify",
                 _ => "Only rounds on this side",
             },
         })
@@ -163,8 +164,8 @@ pub fn mean(values: impl Iterator<Item = f32>) -> Option<f32> {
 }
 
 pub const CROSSHAIR: &str = "How far you turned between seeing an enemy and hitting them. \
-    Median, lower is better.";
-pub const TTD: &str = "Time from seeing an enemy to hitting them. Median of duels under 1 second.";
+    Average, lower is better.";
+pub const TTD: &str = "Time from seeing an enemy to hitting them. Average of duels under 1 second.";
 pub const COUNTER_STRAFE: &str = "Rifle shots at a visible enemy fired slower than 34 % of top speed, \
     without shots while crouched.";
 pub const ACCURACY: &str = "Shots that hit, out of those fired with an enemy in view.";
