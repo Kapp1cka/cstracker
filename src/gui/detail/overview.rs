@@ -56,7 +56,7 @@ impl Detail {
                 id: ["team0", "team1"][team],
                 title: ["Started T", "Started CT"][team],
                 pill: Some((word, color)),
-                name_width: 170.0,
+                name_width: 150.0,
                 clickable: true,
             };
             let clicked = ScrollArea::horizontal()
@@ -75,12 +75,14 @@ impl Detail {
 }
 
 /// Name, explanation and whether more is better.
-const OVERVIEW: [(&str, &str, Option<bool>); 11] = [
+const OVERVIEW: [(&str, &str, Option<bool>); 13] = [
     ("K", "Kills", Some(true)),
     ("D", "Deaths", Some(false)),
     ("A", "Assists, including flash assists", Some(true)),
     ("ADR", "Average damage per round", Some(true)),
     ("Impact", IMPACT, Some(true)),
+    ("Aim", AIM_SCORE, Some(true)),
+    ("Utility", UTILITY_SCORE, Some(true)),
     ("Crosshair", CROSSHAIR, Some(false)),
     ("Time to damage", TTD, Some(false)),
     ("Counter-strafing", COUNTER_STRAFE, Some(true)),
@@ -94,7 +96,7 @@ const OVERVIEW: [(&str, &str, Option<bool>); 11] = [
 ];
 
 /// The number to compare and how it reads, for each column of `OVERVIEW`.
-fn overview_values(m: &Match, p: &PlayerStats) -> [(Option<f32>, String); 11] {
+fn overview_values(m: &Match, p: &PlayerStats) -> [(Option<f32>, String); 13] {
     let aim = p.aim.as_ref().map(|a| &a.total);
     let count = |n: i32| (Some(n as f32), n.to_string());
     let show = |unit: Unit, value| (value, unit.show(value));
@@ -105,6 +107,8 @@ fn overview_values(m: &Match, p: &PlayerStats) -> [(Option<f32>, String); 11] {
         count(p.assists),
         (Some(p.adr), format!("{:.1}", p.adr)),
         show(Unit::Points, m.points_per_round(p.steam_id, None, None)),
+        show(Unit::Score, rating::aim(m, p)),
+        show(Unit::Score, Some(rating::utility(m, p).0)),
         show(Unit::Degrees, aim.and_then(|a| a.crosshair_deg)),
         show(Unit::Ms, aim.and_then(|a| a.ttd_ms)),
         show(Unit::Percent, aim.and_then(|a| a.counter_strafe.percent())),
@@ -124,7 +128,7 @@ pub struct Tile {
 
 /// The most important numbers of one player.
 fn tiles(ui: &mut Ui, m: &Match, player: &PlayerStats) {
-    const SHOWN: [usize; 5] = [3, 4, 5, 6, 7];
+    const SHOWN: [usize; 4] = [3, 4, 5, 6];
     let values = overview_values(m, player);
     let everyone: Vec<_> = m.players().map(|p| overview_values(m, p)).collect();
     let mut tiles = vec![Tile {
@@ -142,9 +146,7 @@ fn tiles(ui: &mut Ui, m: &Match, player: &PlayerStats) {
         let average = mean(everyone.iter().filter_map(|v| v[i].0));
         let unit = match name {
             "Impact" => Unit::Points,
-            "Crosshair" => Unit::Degrees,
-            "Time to damage" => Unit::Ms,
-            "Counter-strafing" => Unit::Percent,
+            "Aim" | "Utility" => Unit::Score,
             _ => Unit::Count,
         };
         tiles.push(Tile {

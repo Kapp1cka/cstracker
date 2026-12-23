@@ -12,7 +12,7 @@ const LOST_SIGHT_TICKS: i32 = 32;
 /// Longer gaps between shots start a new spray.
 const SPRAY_GAP_TICKS: i32 = 16;
 /// Slower reactions are held angles, not duels. Same limit as Leetify.
-const MAX_TTD_MS: f32 = 1000.0;
+pub const MAX_TTD_MS: f32 = 1000.0;
 /// Shots above this share of the weapon's top speed are inaccurate.
 const ACCURATE_SPEED: f32 = 0.34;
 

@@ -27,7 +27,7 @@ You need 64-bit Windows 10 or 11. It opens demos from Premier, Competitive, Wing
 
 ![2D replay](docs/replay.png)
 
-**Progress.** Crosshair placement, time to damage, counter-strafing and opening duels over your last 20 matches. Wingman and 5v5 are kept apart.
+**Progress.** Aim and utility scores, crosshair placement, time to damage, counter-strafing and opening duels over your last 20 matches. Wingman and 5v5 are kept apart.
 
 ![Progress over matches](docs/progress.png)
 
@@ -46,6 +46,8 @@ There is more:
 
 | Number | Meaning |
 |---|---|
+| Aim score | All six aim stats in one number from 0 to 100. 50 is the average player on Leetify, and FACEIT level 10 averages about 71. Crosshair placement, time to damage and counter-strafing count one and a half times |
+| Utility score | How well your flashes, HE grenades and molotovs worked, from 0 to 100. Unused grenades and how many you threw count half |
 | Impact | How much you changed your team's chance to win, on average per round |
 | Trade kills | Teammates who died a short walk from you and whose killer you killed within 5 seconds |
 | Crosshair placement | How far you turned between seeing an enemy and hitting them |
@@ -57,6 +59,8 @@ Hover over a number in the app for more.
 ## Good to know
 
 - Impact was learned from 5v5 matches, so it is a rough guess in Wingman.
+- The aim score compares you with averages that [Leetify](https://leetify.com) shows on public profiles. The utility score compares you with a few of the author's matches, so take it as a rough guide.
+- Both scores were made for 5v5, so they are less exact in Wingman.
 - Aim stats need the walls of the map. They are missing on workshop maps.
 - Valve keeps match demos for about a month. Older ones cannot be downloaded.
 - Recording a video starts CS2 with `-insecure`, so you cannot play online until it is done.

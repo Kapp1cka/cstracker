@@ -5,12 +5,13 @@ use egui_plot::{GridMark, HoverPosition, Line, PlotPoints, Points};
 
 use super::{
     charts::bar_plot,
-    stats::{COUNTER_STRAFE, CROSSHAIR, TTD, Unit, judge, share},
+    stats::{AIM_SCORE, COUNTER_STRAFE, CROSSHAIR, TTD, UTILITY_SCORE, Unit, judge, share},
     style::{self, muted},
     text::{age, map_name},
 };
 use crate::{
-    model::{PlayerStats, Ratio},
+    model::{Match, PlayerStats, Ratio},
+    rating,
     store::Saved,
 };
 
@@ -28,19 +29,37 @@ struct Stat {
     /// Between two numbers on the scale.
     step: f64,
     higher: bool,
-    get: fn(&PlayerStats) -> Value,
+    get: fn(&Match, &PlayerStats) -> Value,
     /// What the number is made of.
     detail: fn(&PlayerStats) -> String,
 }
 
-const STATS: [Stat; 4] = [
+const STATS: [Stat; 6] = [
+    Stat {
+        name: "Aim score",
+        hint: AIM_SCORE,
+        unit: Unit::Score,
+        step: 25.0,
+        higher: true,
+        get: |m, p| Some((rating::aim(m, p)?, 1.0)),
+        detail: |_| String::new(),
+    },
+    Stat {
+        name: "Utility score",
+        hint: UTILITY_SCORE,
+        unit: Unit::Score,
+        step: 25.0,
+        higher: true,
+        get: |m, p| Some((rating::utility(m, p).0, 1.0)),
+        detail: |_| String::new(),
+    },
     Stat {
         name: "Crosshair placement",
         hint: CROSSHAIR,
         unit: Unit::Degrees,
         step: 2.0,
         higher: false,
-        get: |p| Some((p.aim.as_ref()?.total.crosshair_deg?, 1.0)),
+        get: |_, p| Some((p.aim.as_ref()?.total.crosshair_deg?, 1.0)),
         detail: |_| String::new(),
     },
     Stat {
@@ -49,7 +68,7 @@ const STATS: [Stat; 4] = [
         unit: Unit::Ms,
         step: 100.0,
         higher: false,
-        get: |p| Some((p.aim.as_ref()?.total.ttd_ms?, 1.0)),
+        get: |_, p| Some((p.aim.as_ref()?.total.ttd_ms?, 1.0)),
         detail: |_| String::new(),
     },
     Stat {
@@ -58,7 +77,7 @@ const STATS: [Stat; 4] = [
         unit: Unit::Percent,
         step: 25.0,
         higher: true,
-        get: |p| percent(p.aim.as_ref()?.total.counter_strafe),
+        get: |_, p| percent(p.aim.as_ref()?.total.counter_strafe),
         detail: |p| {
             let aim = p.aim.as_ref();
             aim.map_or(String::new(), |a| share(a.total.counter_strafe).1)
@@ -71,7 +90,7 @@ const STATS: [Stat; 4] = [
         unit: Unit::Percent,
         step: 25.0,
         higher: true,
-        get: |p| percent(p.opening_duels),
+        get: |_, p| percent(p.opening_duels),
         detail: |p| share(p.opening_duels).1,
     },
 ];
@@ -103,7 +122,10 @@ pub fn show(ui: &mut Ui, games: &[&Saved], me: u64) {
 }
 
 fn chart(ui: &mut Ui, stat: &Stat, games: &[(&Saved, &PlayerStats)]) {
-    let values: Vec<Value> = games.iter().map(|(_, p)| (stat.get)(p)).collect();
+    let values: Vec<Value> = games
+        .iter()
+        .map(|(g, p)| (stat.get)(&g.result, p))
+        .collect();
     let (before, recent) = values.split_at(values.len().saturating_sub(RECENT));
     let (now, past) = (average(recent), average(before));
     let color = judge(now, past, Some(stat.higher));

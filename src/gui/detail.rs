@@ -16,8 +16,8 @@ use super::{
     player::Player,
     radar::{Picture, Pictures},
     stats::{
-        ACCURACY, AIM, COUNTER_STRAFE, CROSSHAIR, IMPACT, TRADE_KILLS, TTD, UTILITY, Unit, compare,
-        judge, mean, out_of, stat_table,
+        ACCURACY, AIM, AIM_SCORE, COUNTER_STRAFE, CROSSHAIR, IMPACT, TRADE_KILLS, TTD, UTILITY,
+        UTILITY_SCORE, Unit, compare, judge, mean, out_of, stat_table,
     },
     style::{self, muted},
     table::{Cell, Column, Row, Table, table},
@@ -27,12 +27,14 @@ use super::{
 };
 use crate::{
     model::{Cause, Impact, Kill, Match, PlayerStats, Ratio, Side},
+    rating,
     replay::Replay,
     store::Saved,
     win_chance::knows_map,
     zones::place_name,
 };
 use mistakes::Moments;
+use overview::{Tile, tile_row};
 
 /// Jumps land this long before the moment itself.
 const JUMP_SECS: f32 = 20.0;
@@ -311,6 +313,18 @@ impl Detail {
             return;
         };
         let everyone = || m.players().filter_map(|p| p.aim.as_ref());
+        let ours = rating::aim(m, player);
+        let average = mean(m.players().filter_map(|p| rating::aim(m, p)));
+        let mut tiles = vec![score_tile("Aim score", AIM_SCORE, ours, average)];
+        tiles.extend(rating::ranks().map(|(name, score)| Tile {
+            name,
+            hint: "Aim score of an average player of this rank, from Leetify's numbers",
+            value: Unit::Score.show(Some(score)),
+            below: "average".to_owned(),
+            color: style::MUTED,
+        }));
+        tile_row(ui, &tiles);
+        ui.add_space(12.0);
         let rows: Vec<Row> = AIM
             .iter()
             .map(|stat| {
@@ -345,6 +359,21 @@ impl Detail {
     }
 
     fn utility(&mut self, ui: &mut Ui, m: &Match, player: &PlayerStats) {
+        let (ours, parts) = rating::utility(m, player);
+        let everyone: Vec<_> = m.players().map(|p| rating::utility(m, p)).collect();
+        let average = mean(everyone.iter().map(|e| e.0));
+        let mut tiles = vec![score_tile(
+            "Utility score",
+            UTILITY_SCORE,
+            Some(ours),
+            average,
+        )];
+        for (i, (name, hint)) in rating::UTILITY_PARTS.into_iter().enumerate() {
+            let average = mean(everyone.iter().map(|e| e.1[i]));
+            tiles.push(score_tile(name, hint, Some(parts[i]), average));
+        }
+        tile_row(ui, &tiles);
+        ui.add_space(12.0);
         compare(ui, m, player, "Grenades", UTILITY);
         ui.add_space(6.0);
         let mine = |s: &&crate::model::Smoke| s.thrower == player.steam_id;
@@ -399,6 +428,21 @@ impl Detail {
             ui.ctx().copy_text(command.clone());
             self.copied = Some(command);
         }
+    }
+}
+
+fn score_tile(
+    name: &'static str,
+    hint: &'static str,
+    value: Option<f32>,
+    average: Option<f32>,
+) -> Tile {
+    Tile {
+        name,
+        hint,
+        value: Unit::Score.show(value),
+        below: format!("everyone {}", Unit::Score.show(average)),
+        color: judge(value, average, Some(true)),
     }
 }
 

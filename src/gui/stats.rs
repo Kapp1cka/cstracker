@@ -16,6 +16,8 @@ pub enum Unit {
     Degrees,
     Ms,
     Secs,
+    /// From 0 to 100.
+    Score,
     Count,
 }
 
@@ -31,6 +33,7 @@ impl Unit {
             Self::Degrees => format!("{v:.1}°"),
             Self::Ms => format!("{v:.0} ms"),
             Self::Secs => format!("{v:.1} s"),
+            Self::Score => format!("{v:.0}"),
             Self::Count if v.fract() == 0.0 => format!("{v:.0}"),
             Self::Count => format!("{v:.1}"),
         }
@@ -167,6 +170,12 @@ pub const COUNTER_STRAFE: &str = "Rifle shots at a visible enemy fired slower th
 pub const ACCURACY: &str = "Shots that hit, out of those fired with an enemy in view.";
 pub const TRADE_KILLS: &str = "Teammates who died a short walk from you and whose killer you \
     killed within 5 seconds.";
+
+pub const AIM_SCORE: &str = "All six aim stats in one number from 0 to 100. 50 is the average \
+    player on Leetify. Crosshair placement, time to damage and counter-strafing count one and \
+    a half times.";
+pub const UTILITY_SCORE: &str = "How well your grenades worked, from 0 to 100. 50 is about the \
+    average player. How many you threw counts a little.";
 
 pub const IMPACT: &str =
     "How much the player changed the team's chance to win, on average per round.";

@@ -10,7 +10,7 @@ use super::style;
 const GAP: f32 = 2.0;
 const HEAD: f32 = 42.0;
 const ROW: f32 = 34.0;
-const NARROWEST: f32 = 74.0;
+const NARROWEST: f32 = 68.0;
 
 pub struct Column {
     pub name: &'static str,

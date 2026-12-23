@@ -7,6 +7,7 @@ mod kills;
 pub mod live;
 pub mod maps;
 pub mod model;
+mod rating;
 pub mod replay;
 mod steam;
 pub mod store;

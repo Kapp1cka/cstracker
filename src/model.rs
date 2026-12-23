@@ -25,7 +25,7 @@ impl Side {
     }
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Match {
     pub map: String,
     pub tick_rate: f32,

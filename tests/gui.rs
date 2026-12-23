@@ -83,6 +83,10 @@ fn scan_a_folder_find_a_mistake_and_delete_the_match() {
     wait_for(&mut app, "DEFEAT");
     wait_for(&mut app, "Counter-strafing");
 
+    click(&mut app, "Aim");
+    wait_for(&mut app, "Aim score");
+    click(&mut app, "Utility");
+    wait_for(&mut app, "Utility score");
     click(&mut app, "Impact");
     wait_for(&mut app, "Round by round");
     click(&mut app, "Mistakes");
