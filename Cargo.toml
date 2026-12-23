@@ -26,3 +26,7 @@ egui_kittest = { version = "0.38.1", features = ["eframe"] }
 # Demo decoding is too slow unoptimized, even in tests.
 [profile.dev.package."*"]
 opt-level = 3
+
+# Smaller, and without the folder names of whoever built it.
+[profile.release]
+strip = true
